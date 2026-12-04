@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Lacné letenky</title>
+  <meta name="description" content="Hľadanie najlacnejších leteniek Ryanair a Wizz Air z viacerých letísk naraz.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>✈️</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css?v=3">
+</head>
+<body>
+  <header class="top">
+    <div class="wrap top-inner">
+      <div class="brand">
+        <span class="logo" aria-hidden="true">✈</span>
+        <div>
+          <h1>Lacné letenky</h1>
+          <p class="sub">Ryanair + Wizz Air · viac letísk naraz · zoradené podľa ceny</p>
+        </div>
+      </div>
+      <button type="button" class="ghost" id="settingsBtn" aria-label="Nastavenia">⚙ Nastavenia</button>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <form id="searchForm" class="card form" autocomplete="off">
+      <div class="seg" role="radiogroup" aria-label="Typ letu">
+        <label><input type="radio" name="trip" value="oneway"> <span>Jednosmerná</span></label>
+        <label><input type="radio" name="trip" value="round" checked> <span>Spiatočná</span></label>
+      </div>
+
+      <div class="grid2">
+        <div class="field">
+          <div class="label-row">
+            <label for="originInput">Odlet z</label>
+            <span class="presets">
+              <button type="button" class="chip-btn" data-preset="origins" data-codes="BTS,VIE,BUD">Okolie BA</button>
+              <button type="button" class="chip-btn" data-preset="origins" data-codes="KSC,BUD,KRK,KTW">Okolie KE</button>
+            </span>
+          </div>
+          <div class="chips-input" id="originBox">
+            <div class="chips"></div>
+            <input id="originInput" type="text" placeholder="Napíš mesto alebo kód, napr. Budapešť">
+            <ul class="suggest" role="listbox" hidden></ul>
+          </div>
+        </div>
+
+        <div class="field">
+          <div class="label-row">
+            <label for="destInput">Prílet do</label>
+            <label class="inline-check"><input type="checkbox" id="anywhere"> Kamkoľvek</label>
+          </div>
+          <div class="chips-input" id="destBox">
+            <div class="chips"></div>
+            <input id="destInput" type="text" placeholder="Napr. Barcelona, BCN, Taliansko…">
+            <ul class="suggest" role="listbox" hidden></ul>
+          </div>
+          <p class="hint" id="anywhereHint" hidden>Kamkoľvek hľadá iba Ryanair: nájde najlacnejšiu letenku do každej destinácie.</p>
+        </div>
+      </div>
+
+      <label class="inline-check round-only" id="diffReturnRow">
+        <input type="checkbox" id="diffReturn">
+        Návrat môže byť na <b>iné letisko</b> zo zoznamu odletov (napr. tam z BUD, späť do BTS)
+      </label>
+
+      <div class="grid4">
+        <div class="field">
+          <label for="dateFrom">Odlet najskôr</label>
+          <input type="date" id="dateFrom" required>
+        </div>
+        <div class="field">
+          <label for="dateTo">Odlet najneskôr</label>
+          <input type="date" id="dateTo" required>
+        </div>
+        <div class="field round-only">
+          <label for="nightsMin">Nocí od</label>
+          <input type="number" id="nightsMin" min="1" max="30" value="5" required>
+        </div>
+        <div class="field round-only">
+          <label for="nightsMax">Nocí do</label>
+          <input type="number" id="nightsMax" min="1" max="30" value="7" required>
+        </div>
+      </div>
+
+      <div class="field">
+        <span class="label">Deň odletu <span class="muted">(nič nezaškrtnuté = hocijaký)</span></span>
+        <div class="days" id="days">
+          <label><input type="checkbox" value="1"><span>Po</span></label>
+          <label><input type="checkbox" value="2"><span>Ut</span></label>
+          <label><input type="checkbox" value="3"><span>St</span></label>
+          <label><input type="checkbox" value="4"><span>Št</span></label>
+          <label><input type="checkbox" value="5"><span>Pi</span></label>
+          <label><input type="checkbox" value="6"><span>So</span></label>
+          <label><input type="checkbox" value="0"><span>Ne</span></label>
+        </div>
+      </div>
+
+      <div class="grid4">
+        <div class="field">
+          <label for="adults">Cestujúci</label>
+          <input type="number" id="adults" min="1" max="9" value="1">
+        </div>
+        <div class="field">
+          <label for="maxPrice">Max. cena / osoba (€)</label>
+          <input type="number" id="maxPrice" min="1" placeholder="bez limitu">
+        </div>
+        <div class="field span2">
+          <span class="label">Aerolinky</span>
+          <div class="airlines">
+            <label class="al al-fr"><input type="checkbox" id="useRy" checked> Ryanair</label>
+            <label class="al al-w6"><input type="checkbox" id="useWz" checked> Wizz Air</label>
+          </div>
+        </div>
+      </div>
+
+      <div class="actions">
+        <button type="submit" class="primary" id="searchBtn">🔍 Hľadať najlacnejšie</button>
+        <p class="hint">Ceny sú za najlacnejší tarif (iba malá taška pod sedadlo), za 1 osobu.</p>
+      </div>
+    </form>
+
+    <section id="statusArea" class="status-area" aria-live="polite"></section>
+
+    <section id="resultsArea" hidden>
+      <div class="results-head">
+        <h2 id="resultsTitle">Výsledky</h2>
+        <div class="results-tools">
+          <label class="inline-check"><input type="checkbox" id="onePerRoute"> Iba najlacnejší termín pre každú trasu</label>
+          <select id="sortBy" aria-label="Zoradiť">
+            <option value="price">Zoradiť: cena</option>
+            <option value="date">Zoradiť: dátum</option>
+            <option value="route">Zoradiť: trasa</option>
+          </select>
+        </div>
+      </div>
+      <div id="results" class="results"></div>
+      <button type="button" class="ghost more" id="moreBtn" hidden>Zobraziť ďalšie</button>
+    </section>
+
+    <section id="fallbackArea" hidden></section>
+  </main>
+
+  <footer class="wrap foot">
+    Ceny pochádzajú z verejných vyhľadávaní Ryanair a Wizz Air a môžu sa líšiť od ceny pri rezervácii.
+    Osobný nástroj, bez väzby na aerolinky.
+  </footer>
+
+  <dialog id="settingsDlg">
+    <form method="dialog" class="dlg">
+      <h3>Nastavenia</h3>
+      <label for="proxyUrl">Adresa Wizz Air proxy (Cloudflare Worker)</label>
+      <input type="url" id="proxyUrl" placeholder="https://letenky-proxy.tvoje-meno.workers.dev">
+      <p class="hint">Bez proxy sa ceny Wizz Air nedajú načítať a pri trasách sa zobrazia len odkazy na wizzair.com. Návod je v README na GitHube.</p>
+      <div class="dlg-actions">
+        <button value="cancel" class="ghost">Zrušiť</button>
+        <button value="save" class="primary" id="saveSettings">Uložiť</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script src="config.js?v=3"></script>
+  <script src="app.js?v=3"></script>
+</body>
+</html>
