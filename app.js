@@ -238,7 +238,12 @@
   const dests = ChipInput($('#destBox'), { allowCountries: true, onChange: saveForm });
   const returns = ChipInput($('#returnBox'), { onChange: saveForm });
   const pickers = { origins, dests, returns };
-  function refreshChipLabels() { origins.render(); dests.render(); returns.render(); }
+  function refreshChipLabels() {
+    origins.render(); dests.render(); returns.render();
+    // ak používateľ práve píše, obnov návrhy s novým zoznamom letísk
+    const a = document.activeElement;
+    if (a && a.matches('.chips-input input') && a.value) a.dispatchEvent(new Event('input'));
+  }
 
   function readForm() {
     return {
@@ -757,6 +762,10 @@
   });
 
   // ---------- Štart ----------
+  // Zabudovaný základný zoznam, aby návrhy fungovali hneď (aj kým sa nenačíta celý zoznam)
+  for (const [code, name] of Object.entries(SK_NAMES)) {
+    if (code !== 'LON' && code !== 'ROM') upsertAirport({ code, city: name });
+  }
   const airportsReady = loadRyAirports().catch(() => {
     setStatus('ap', 'warn', 'Zoznam letísk Ryanair sa nenačítal – letiská môžeš zadať aj kódom (napr. BTS) a Enter.');
   }).then(() => refreshChipLabels());
