@@ -236,7 +236,9 @@
   const form = $('#searchForm');
   const origins = ChipInput($('#originBox'), { onChange: saveForm });
   const dests = ChipInput($('#destBox'), { allowCountries: true, onChange: saveForm });
-  function refreshChipLabels() { origins.render(); dests.render(); }
+  const returns = ChipInput($('#returnBox'), { onChange: saveForm });
+  const pickers = { origins, dests, returns };
+  function refreshChipLabels() { origins.render(); dests.render(); returns.render(); }
 
   function readForm() {
     return {
@@ -245,6 +247,7 @@
       dests: dests.values,
       anywhere: $('#anywhere').checked,
       diffReturn: $('#diffReturn').checked,
+      returns: returns.values,
       dateFrom: $('#dateFrom').value,
       dateTo: $('#dateTo').value,
       nMin: parseInt($('#nightsMin').value, 10),
@@ -262,6 +265,10 @@
     const on = $('#anywhere').checked;
     dests.setDisabled(on);
     $('#anywhereHint').hidden = !on;
+    applyDiffReturn();
+  }
+  function applyDiffReturn() {
+    $('#returnField').hidden = !$('#diffReturn').checked || $('#anywhere').checked;
   }
 
   function loadForm() {
@@ -274,6 +281,7 @@
     dests.set(s.dests || []);
     $('#anywhere').checked = !!s.anywhere;
     $('#diffReturn').checked = !!s.diffReturn;
+    returns.set(s.returns || []);
     $('#dateFrom').value = s.dateFrom && s.dateFrom >= t ? s.dateFrom : addDays(t, 14);
     $('#dateTo').value = s.dateTo && s.dateTo >= $('#dateFrom').value ? s.dateTo : addDays($('#dateFrom').value, 30);
     $('#nightsMin').value = s.nMin || 5;
@@ -290,11 +298,12 @@
   form.addEventListener('change', (e) => {
     if (e.target.name === 'trip') applyTripMode();
     if (e.target.id === 'anywhere') applyAnywhere();
+    if (e.target.id === 'diffReturn') applyDiffReturn();
     if (e.target.id === 'dateFrom' && $('#dateTo').value < e.target.value) $('#dateTo').value = addDays(e.target.value, 14);
     saveForm();
   });
   document.querySelectorAll('[data-preset]').forEach((b) => b.addEventListener('click', () => {
-    origins.set(b.dataset.codes.split(','));
+    pickers[b.dataset.preset].set(b.dataset.codes.split(','));
   }));
 
   // ---------- Status ----------
@@ -442,7 +451,9 @@
 
     const dests = (await expandDests(p)).filter((d) => !p.origins.includes(d));
     if (!dests.length) { setStatus('prep', 'err', 'Pre zvolené krajiny sa nenašli žiadne letiská, kam sa dá zo zvolených letísk letieť.'); return; }
-    const returnTo = (o) => (round ? (p.diffReturn ? p.origins : [o]) : []);
+    const returnList = p.diffReturn ? (p.returns.length ? p.returns : p.origins) : null;
+    const returnTo = (o) => (round ? (returnList || [o]) : []);
+    const homeAirports = [...new Set([...p.origins, ...(round && returnList ? returnList : [])])];
 
     const legs = new Map();
     const tasksRy = [];
@@ -453,13 +464,13 @@
 
     // Ryanair trasy
     if (p.useRy) {
-      const rs = Object.fromEntries(await Promise.all(p.origins.map(async (o) => [o, await getRyRoutes(o)])));
+      const rs = Object.fromEntries(await Promise.all(homeAirports.map(async (o) => [o, await getRyRoutes(o)])));
       for (const o of p.origins) for (const d of dests) {
         if (!rs[o].has(d)) continue;
         ryPairs.add(`${o}-${d}`);
         for (const m of monthsBetween(outRange[0], outRange[1])) tasksRy.push([o, d, m, outRange]);
         for (const r of returnTo(o)) {
-          if (!rs[r].has(d) || ryPairs.has(`${d}-${r}`)) continue;
+          if (r === d || !rs[r].has(d) || ryPairs.has(`${d}-${r}`)) continue;
           ryPairs.add(`${d}-${r}`);
           for (const m of monthsBetween(backRange[0], backRange[1])) tasksRy.push([d, r, m, backRange]);
         }
@@ -477,7 +488,7 @@
           wzPairs.add(`${o}-${d}`);
           for (const [s, e] of chunks(outRange[0], outRange[1], 40)) tasksWz.push([o, d, s, e]);
           for (const r of returnTo(o)) {
-            if (!wzRoutes.get(r)?.has(d) || wzPairs.has(`${d}-${r}`)) continue;
+            if (r === d || !wzRoutes.get(r)?.has(d) || wzPairs.has(`${d}-${r}`)) continue;
             wzPairs.add(`${d}-${r}`);
             for (const [s, e] of chunks(backRange[0], backRange[1], 40)) tasksWz.push([d, r, s, e]);
           }

@@ -8,7 +8,7 @@
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>✈️</text></svg>">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=3">
+  <link rel="stylesheet" href="style.css?v=4">
 </head>
 <body>
   <header class="top">
@@ -63,8 +63,24 @@
 
       <label class="inline-check round-only" id="diffReturnRow">
         <input type="checkbox" id="diffReturn">
-        Návrat môže byť na <b>iné letisko</b> zo zoznamu odletov (napr. tam z BUD, späť do BTS)
+        Návrat môže byť na <b>iné letisko</b> (napr. tam z BUD, späť do BTS)
       </label>
+
+      <div class="field round-only" id="returnField" hidden>
+        <div class="label-row">
+          <label for="returnInput">Návrat na letiská</label>
+          <span class="presets">
+            <button type="button" class="chip-btn" data-preset="returns" data-codes="BTS,VIE,BUD">Okolie BA</button>
+            <button type="button" class="chip-btn" data-preset="returns" data-codes="KSC,BUD,KRK,KTW">Okolie KE</button>
+          </span>
+        </div>
+        <div class="chips-input" id="returnBox">
+          <div class="chips"></div>
+          <input id="returnInput" type="text" placeholder="Napr. Bratislava, Viedeň…">
+          <ul class="suggest" role="listbox" hidden></ul>
+        </div>
+        <p class="hint">Nechaj prázdne = návrat na ktorékoľvek letisko odletu.</p>
+      </div>
 
       <div class="grid4">
         <div class="field">
@@ -161,7 +177,7 @@
     </form>
   </dialog>
 
-  <script src="config.js?v=3"></script>
-  <script src="app.js?v=3"></script>
+  <script src="config.js?v=4"></script>
+  <script src="app.js?v=4"></script>
 </body>
 </html>
